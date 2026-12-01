@@ -177,6 +177,69 @@ bool Board::load_fen(const std::string &fen) {
   return true;
 }
 
+std::string Board::to_fen() const {
+  std::string s;
+
+  for (int rank = 7; rank >= 0; --rank) {
+    int cnt_empty = 0;
+    for (int file = 0; file < 8; ++file) {
+      int sq = rank * 8 + file;
+      Piece p = squares[sq];
+      if (p == EMPTY) {
+        ++cnt_empty;
+      } else {
+        if (cnt_empty > 0) {
+          s.push_back(cnt_empty + '0');
+          cnt_empty = 0;
+        }
+        s.push_back(piece_to_char(p));
+      }
+    }
+    if (cnt_empty > 0) {
+      s.push_back(cnt_empty + '0');
+    }
+    if (rank > 0) {
+      s.push_back('/');
+    }
+  }
+
+  s.push_back(' ');
+  s.push_back((side == Color::WHITE) ? 'w' : 'b');
+
+  s.push_back(' ');
+  if (castling == 0) {
+    s.push_back('-');
+  } else {
+    if (castling & CASTLE_WK) {
+      s.push_back('K');
+    }
+    if (castling & CASTLE_WQ) {
+      s.push_back('Q');
+    }
+    if (castling & CASTLE_BK) {
+      s.push_back('k');
+    }
+    if (castling & CASTLE_BQ) {
+      s.push_back('q');
+    }
+  }
+
+  s.push_back(' ');
+  if (ep_square == NO_SQ) {
+    s.push_back('-');
+  } else {
+    s.push_back(ep_square % 8 + 'a');
+    s.push_back(ep_square / 8 + '1');
+  }
+
+  s.push_back(' ');
+  s += std::to_string(halfmove);
+  s.push_back(' ');
+  s += std::to_string(fullmove);
+
+  return s;
+}
+
 void Board::print() const {
   static const std::string display_line = [] {
     std::string s;

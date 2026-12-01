@@ -22,6 +22,8 @@ int main() {
       if (!board.load_fen(fen)) {
         std::cout << "invalid fen\n";
       }
+    } else if (cmd == "to_fen") {
+      std::cout << board.to_fen() << '\n';
     } else if (cmd == "quit") {
       break;
     } else if (!cmd.empty()) {

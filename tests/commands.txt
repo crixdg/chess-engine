@@ -6,3 +6,10 @@ fen rnbqkbnr/pppppppp/8/8/8/8/PPPPPPPP/RNBQKBN w KQkq - 0 1
 fen rnbqkbnr/pppppppp/8/8/8/8/PPPPPPPP/RNBQKBNR w KQkq -
 fen 4k3/8/8/8/8/8/8/4K3 w - - 0 1
 print
+fen r3k2r/p1ppqpb1/bn2pnp1/3PN3/1p2P3/2N2Q1p/PPPBBPPP/R3K2R w KQkq - 0 1
+to_fen
+fen rnbqkbnr/1pp1pppp/p7/3pP3/8/8/PPPP1PPP/RNBQKBNR w KQkq d6 0 3
+to_fen
+fen 4k3/8/8/8/8/8/8/4K3 b - - 12 40
+to_fen
+
