@@ -4,32 +4,44 @@
 #include <cstdint>
 #include <string>
 
-enum Color : uint8_t { WHITE = 0, BLACK = 1 };
-enum PieceType : uint8_t { NO_TYPE = 0, PAWN, KNIGHT, BISHOP, ROOK, QUEEN, KING };
-
 using Piece = uint8_t;
 constexpr Piece EMPTY = 0;
 constexpr int NO_SQ = -1;
 
+enum Color : uint8_t { WHITE = 0, BLACK = 1 };
+
+enum PieceType : uint8_t { NO_TYPE = 0, PAWN, KNIGHT, BISHOP, ROOK, QUEEN, KING };
+
 constexpr Piece make_piece(Color c, PieceType t) { return static_cast<Piece>(t | (c << 3)); }
+
 constexpr PieceType type_of(Piece p) { return static_cast<PieceType>(p & 0x7); }
+
 constexpr Color color_of(Piece p) { return static_cast<Color>(p >> 3); }
 
 enum CastlingRight : uint8_t {
-  CASTLE_WK = 1,
-  CASTLE_WQ = 2,
-  CASTLE_BK = 4,
-  CASTLE_BQ = 8,
+  CASTLE_WK = 8,
+  CASTLE_WQ = 4,
+  CASTLE_BK = 2,
+  CASTLE_BQ = 1,
 };
 
 inline const std::string START_FEN = "rnbqkbnr/pppppppp/8/8/8/8/PPPPPPPP/RNBQKBNR w KQkq - 0 1";
 
 struct Board {
   std::array<Piece, 64> squares{};
-  Color side = WHITE;
-  uint8_t castling = 0;
+  std::array<int, 2> king_squares{NO_SQ, NO_SQ};
+  Color side_to_move = WHITE;
+  uint8_t castling_rights = 0;
   int ep_square = NO_SQ;
-  int halfmove = 0, fullmove = 1;
+  int halfmove_clock = 0, fullmove_counter = 1;
+
+  bool is_square_attacked(int sq, Color by) const;
+  bool is_attacked_by_pawn(int sq, Color by) const;
+  bool is_attacked_by_knight(int sq, Color by) const;
+  bool is_attacked_by_bishop(int sq, Color by) const;
+  bool is_attacked_by_rook(int sq, Color by) const;
+  bool is_attacked_by_queen(int sq, Color by) const;
+  bool is_attacked_by_king(int sq, Color by) const;
 
   bool load_fen(const std::string &fen);
   std::string to_fen() const;

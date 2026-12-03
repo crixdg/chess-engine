@@ -1,5 +1,6 @@
 #include "board.h"
 
+#include <algorithm>
 #include <cctype>
 #include <iostream>
 #include <sstream>
@@ -7,21 +8,7 @@
 
 namespace {
 
-bool valid_castling_ability(const std::string &s) {
-  if (s == "-") {
-    return true;
-  }
-  const std::string order = "KQkq";
-  size_t pos = 0;
-  for (char c : s) {
-    pos = order.find(c, pos);
-    if (pos == std::string::npos) {
-      return false;
-    }
-    ++pos;
-  }
-  return !s.empty();
-}
+const int A1 = 0, E1 = 4, H1 = 7, A8 = 56, E8 = 60, H8 = 63;
 
 bool valid_ep_target_square(const std::string &s) {
   return s == "-" ||
@@ -94,35 +81,48 @@ char piece_to_char(Piece p) {
 bool Board::load_fen(const std::string &fen) {
   std::istringstream in(fen);
 
-  std::string piece_placement, side_to_turn, castling_ability, ep_target_square;
-  int halfmove_clock, fullmove_counter;
+  std::string placement, side, castling, ep;
+  int hmvc = 0, fmvc = 1;
 
-  if (!(in >> piece_placement >> side_to_turn >> castling_ability >> ep_target_square >>
-        halfmove_clock >> fullmove_counter) ||
-      !(in >> std::ws).eof()) {
+  if (!(in >> placement >> side >> castling >> ep)) {
     return false;
   }
 
-  if (side_to_turn != "w" && side_to_turn != "b") {
+  if (!(in >> std::ws).eof() && !(in >> hmvc)) {
+    return false;
+  }
+  if (!(in >> std::ws).eof() && !(in >> fmvc)) {
+    return false;
+  }
+  if (!(in >> std::ws).eof()) {
     return false;
   }
 
-  if (!valid_castling_ability(castling_ability)) {
+  if (side != "w" && side != "b") {
     return false;
   }
 
-  if (!valid_ep_target_square(ep_target_square)) {
+  if (castling != "-" && castling.find_first_not_of("KQkq") != std::string::npos) {
     return false;
   }
 
-  if (halfmove_clock < 0 || fullmove_counter < 1) {
+  if (!valid_ep_target_square(ep)) {
+    return false;
+  }
+  if (ep != "-" && (ep[1] == '3') != (side == "b")) {
+    return false;
+  }
+
+  if (hmvc < 0 || fmvc < 0) {
     return false;
   }
 
   Board b;
+  // TODO: The side not to move isn't in check. Otherwise search can "capture the king."
 
+  int cnt_white_kings = 0, cnt_black_kings = 0;
   int file = 0, rank = 7;
-  for (char c : piece_placement) {
+  for (char c : placement) {
     if (c == '/') {
       if (file != 8 || rank == 0) {
         return false;
@@ -138,40 +138,77 @@ bool Board::load_fen(const std::string &fen) {
       if (p == EMPTY || file > 7) {
         return false;
       }
+      if (type_of(p) == PieceType::PAWN && (rank == 0 || rank == 7)) {
+        return false;
+      }
       int sq = rank * 8 + file;
       b.squares[sq] = p;
+      if (type_of(p) == PieceType::KING) {
+        if (color_of(p) == Color::WHITE) {
+          ++cnt_white_kings;
+          b.king_squares[Color::WHITE] = sq;
+        } else {
+          ++cnt_black_kings;
+          b.king_squares[Color::BLACK] = sq;
+        }
+      }
       ++file;
     }
   }
   if (file != 8 || rank != 0) {
     return false;
   }
+  if (cnt_white_kings != 1 || cnt_black_kings != 1) {
+    return false;
+  }
 
-  b.side = (side_to_turn == "w") ? Color::WHITE : Color::BLACK;
+  b.side_to_move = (side == "w") ? Color::WHITE : Color::BLACK;
 
-  for (char c : castling_ability) {
+  for (char c : castling) {
     switch (c) {
     case 'K':
-      b.castling |= CASTLE_WK;
+      if (b.squares[E1] == make_piece(Color::WHITE, PieceType::KING) &&
+          b.squares[H1] == make_piece(Color::WHITE, PieceType::ROOK)) {
+        b.castling_rights |= CASTLE_WK;
+      }
       break;
     case 'Q':
-      b.castling |= CASTLE_WQ;
+      if (b.squares[E1] == make_piece(Color::WHITE, PieceType::KING) &&
+          b.squares[A1] == make_piece(Color::WHITE, PieceType::ROOK)) {
+        b.castling_rights |= CASTLE_WQ;
+      }
       break;
     case 'k':
-      b.castling |= CASTLE_BK;
+      if (b.squares[E8] == make_piece(Color::BLACK, PieceType::KING) &&
+          b.squares[H8] == make_piece(Color::BLACK, PieceType::ROOK)) {
+        b.castling_rights |= CASTLE_BK;
+      }
       break;
     case 'q':
-      b.castling |= CASTLE_BQ;
+      if (b.squares[E8] == make_piece(Color::BLACK, PieceType::KING) &&
+          b.squares[A8] == make_piece(Color::BLACK, PieceType::ROOK)) {
+        b.castling_rights |= CASTLE_BQ;
+      }
       break;
     }
   }
 
-  if (ep_target_square != "-") {
-    b.ep_square = (ep_target_square[1] - '1') * 8 + (ep_target_square[0] - 'a');
+  if (ep != "-") {
+    int sq = (ep[1] - '1') * 8 + (ep[0] - 'a'), ep_file = ep[0] - 'a';
+    Color side_just_moved = static_cast<Color>(ep[1] == '6');
+    int above_sq = sq + (side_just_moved ? -8 : 8);
+    int behind_sq = sq - (side_just_moved ? -8 : 8);
+    Piece capturer = make_piece(static_cast<Color>(!side_just_moved), PieceType::PAWN);
+    if (b.squares[above_sq] == make_piece(side_just_moved, PieceType::PAWN) &&
+        b.squares[sq] == EMPTY && b.squares[behind_sq] == EMPTY &&
+        ((ep_file > 0 && b.squares[above_sq - 1] == capturer) ||
+         (ep_file < 7 && b.squares[above_sq + 1] == capturer))) {
+      b.ep_square = sq;
+    }
   }
 
-  b.halfmove = halfmove_clock;
-  b.fullmove = fullmove_counter;
+  b.halfmove_clock = hmvc;
+  b.fullmove_counter = std::max(fmvc, 1);
 
   *this = b;
   return true;
@@ -204,22 +241,22 @@ std::string Board::to_fen() const {
   }
 
   s.push_back(' ');
-  s.push_back((side == Color::WHITE) ? 'w' : 'b');
+  s.push_back((side_to_move == Color::WHITE) ? 'w' : 'b');
 
   s.push_back(' ');
-  if (castling == 0) {
+  if (castling_rights == 0) {
     s.push_back('-');
   } else {
-    if (castling & CASTLE_WK) {
+    if (castling_rights & CASTLE_WK) {
       s.push_back('K');
     }
-    if (castling & CASTLE_WQ) {
+    if (castling_rights & CASTLE_WQ) {
       s.push_back('Q');
     }
-    if (castling & CASTLE_BK) {
+    if (castling_rights & CASTLE_BK) {
       s.push_back('k');
     }
-    if (castling & CASTLE_BQ) {
+    if (castling_rights & CASTLE_BQ) {
       s.push_back('q');
     }
   }
@@ -233,9 +270,9 @@ std::string Board::to_fen() const {
   }
 
   s.push_back(' ');
-  s += std::to_string(halfmove);
+  s += std::to_string(halfmove_clock);
   s.push_back(' ');
-  s += std::to_string(fullmove);
+  s += std::to_string(fullmove_counter);
 
   return s;
 }

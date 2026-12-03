@@ -10,12 +10,21 @@ if(NOT CMAKE_BUILD_TYPE)
   set(CMAKE_BUILD_TYPE Release)
 endif()
 
-add_executable(engine
-  src/main.cc
-  src/board.cc
-)
+set(WARNINGS -Wall -Wextra -Wpedantic -Wshadow)
 
-target_compile_options(engine PRIVATE -Wall -Wextra -Wpedantic -Wshadow)
+add_library(engine_core STATIC src/board.cc)
+target_include_directories(engine_core PUBLIC src)
+target_compile_options(engine_core PRIVATE ${WARNINGS})
+target_compile_options(engine_core PUBLIC $<$<CONFIG:Debug>:-fsanitize=address,undefined>)
+target_link_options(engine_core PUBLIC $<$<CONFIG:Debug>:-fsanitize=address,undefined>)
+target_compile_definitions(engine_core PUBLIC $<$<CONFIG:Debug>:_GLIBCXX_ASSERTIONS>)
 
-target_compile_options(engine PRIVATE $<$<CONFIG:Debug>:-fsanitize=address,undefined>)
-target_link_options(engine PRIVATE $<$<CONFIG:Debug>:-fsanitize=address,undefined>)
+add_executable(engine src/main.cc)
+target_link_libraries(engine PRIVATE engine_core)
+target_compile_options(engine PRIVATE ${WARNINGS})
+
+include(CTest)
+
+if(BUILD_TESTING)
+  add_subdirectory(tests)
+endif()
