@@ -10,7 +10,7 @@ if (NOT CMAKE_BUILD_TYPE)
     set(CMAKE_BUILD_TYPE Release)
 endif ()
 
-set(WARNINGS -Wall -Wextra -Wpedantic -Wshadow)
+set(WARNINGS -Wall -Wextra -Wpedantic -Wshadow -Wconversion -Wno-sign-conversion)
 
 add_library(engine_core STATIC src/board.cpp)
 target_include_directories(engine_core PUBLIC src)

@@ -1,4 +1,4 @@
 CompileFlags:
-  CompilationDatabase: build/release
+  CompilationDatabase: build/debug
 Diagnostics:
   MissingIncludes: Strict
