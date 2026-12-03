@@ -12,14 +12,14 @@ endif()
 
 set(WARNINGS -Wall -Wextra -Wpedantic -Wshadow)
 
-add_library(engine_core STATIC src/board.cc)
+add_library(engine_core STATIC src/board.cpp)
 target_include_directories(engine_core PUBLIC src)
 target_compile_options(engine_core PRIVATE ${WARNINGS})
 target_compile_options(engine_core PUBLIC $<$<CONFIG:Debug>:-fsanitize=address,undefined>)
 target_link_options(engine_core PUBLIC $<$<CONFIG:Debug>:-fsanitize=address,undefined>)
 target_compile_definitions(engine_core PUBLIC $<$<CONFIG:Debug>:_GLIBCXX_ASSERTIONS>)
 
-add_executable(engine src/main.cc)
+add_executable(engine src/main.cpp)
 target_link_libraries(engine PRIVATE engine_core)
 target_compile_options(engine PRIVATE ${WARNINGS})
 
