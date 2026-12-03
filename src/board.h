@@ -18,6 +18,8 @@ constexpr PieceType type_of(Piece p) { return static_cast<PieceType>(p & 0x7); }
 
 constexpr Color color_of(Piece p) { return static_cast<Color>(p >> 3); }
 
+constexpr Color opposite_of(Color c) { return c == Color::WHITE ? Color::BLACK : Color::WHITE; }
+
 enum CastlingRight : uint8_t {
   CASTLE_WK = 8,
   CASTLE_WQ = 4,
@@ -38,9 +40,8 @@ struct Board {
   bool is_square_attacked(int sq, Color by) const;
   bool is_attacked_by_pawn(int sq, Color by) const;
   bool is_attacked_by_knight(int sq, Color by) const;
-  bool is_attacked_by_bishop(int sq, Color by) const;
-  bool is_attacked_by_rook(int sq, Color by) const;
-  bool is_attacked_by_queen(int sq, Color by) const;
+  bool is_attacked_diagonally(int sq, Color by) const;
+  bool is_attacked_orthogonally(int sq, Color by) const;
   bool is_attacked_by_king(int sq, Color by) const;
 
   bool load_fen(const std::string &fen);

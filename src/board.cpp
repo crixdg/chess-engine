@@ -5,6 +5,7 @@
 #include <iostream>
 #include <sstream>
 #include <string>
+#include <utility>
 
 namespace {
 
@@ -72,6 +73,98 @@ char piece_to_char(Piece p) {
 }
 
 } // namespace
+
+bool Board::is_square_attacked(int sq, Color by) const {
+  return is_attacked_by_pawn(sq, by) || is_attacked_by_knight(sq, by) ||
+         is_attacked_diagonally(sq, by) || is_attacked_orthogonally(sq, by) ||
+         is_attacked_by_king(sq, by);
+}
+
+bool Board::is_attacked_by_pawn(int sq, Color by) const {
+  int rank = sq / 8, file = sq % 8;
+  Piece attacker = make_piece(by, PieceType::PAWN);
+  if (by == Color::WHITE) {
+    return rank > 0 &&
+           ((file > 0 && squares[sq - 9] == attacker) || (file < 7 && squares[sq - 7] == attacker));
+  }
+  return rank < 7 &&
+         ((file > 0 && squares[sq + 7] == attacker) || (file < 7 && squares[sq + 9] == attacker));
+}
+
+bool Board::is_attacked_by_knight(int sq, Color by) const {
+  int rank = sq / 8, file = sq % 8;
+  Piece attacker = make_piece(by, PieceType::KNIGHT);
+  static constexpr std::pair<int, int> d[]{{-2, -1}, {-2, 1}, {-1, -2}, {-1, 2},
+                                           {1, -2},  {1, 2},  {2, -1},  {2, 1}};
+  for (auto [x, y] : d) {
+    if (rank + x >= 0 && rank + x < 8 && file + y >= 0 && file + y < 8) {
+      int attacker_sq = (rank + x) * 8 + (file + y);
+      if (squares[attacker_sq] == attacker) {
+        return true;
+      }
+    }
+  }
+  return false;
+}
+
+bool Board::is_attacked_diagonally(int sq, Color by) const {
+  int rank = sq / 8, file = sq % 8;
+  Piece bishop_attacker = make_piece(by, PieceType::BISHOP);
+  Piece queen_attacker = make_piece(by, PieceType::QUEEN);
+  static constexpr std::pair<int, int> d[]{{-1, -1}, {-1, 1}, {1, -1}, {1, 1}};
+  for (auto [x, y] : d) {
+    for (int i = 1; i < 8; ++i) {
+      if (rank + x * i < 0 || rank + x * i >= 8 || file + y * i < 0 || file + y * i >= 8) {
+        break;
+      }
+      int attacker_sq = (rank + x * i) * 8 + (file + y * i);
+      if (squares[attacker_sq] == bishop_attacker || squares[attacker_sq] == queen_attacker) {
+        return true;
+      } else if (squares[attacker_sq] != EMPTY) {
+        break;
+      }
+    }
+  }
+  return false;
+}
+
+bool Board::is_attacked_orthogonally(int sq, Color by) const {
+  int rank = sq / 8, file = sq % 8;
+  Piece rook_attacker = make_piece(by, PieceType::ROOK);
+  Piece queen_attacker = make_piece(by, PieceType::QUEEN);
+  static constexpr std::pair<int, int> d[]{{-1, 0}, {0, -1}, {1, 0}, {0, 1}};
+  for (auto [x, y] : d) {
+    for (int i = 1; i < 8; ++i) {
+      if (rank + x * i < 0 || rank + x * i >= 8 || file + y * i < 0 || file + y * i >= 8) {
+        break;
+      }
+      int attacker_sq = (rank + x * i) * 8 + (file + y * i);
+      if (squares[attacker_sq] == rook_attacker || squares[attacker_sq] == queen_attacker) {
+        return true;
+      } else if (squares[attacker_sq] != EMPTY) {
+        break;
+      }
+    }
+  }
+  return false;
+}
+
+bool Board::is_attacked_by_king(int sq, Color by) const {
+  int rank = sq / 8, file = sq % 8;
+  Piece attacker = make_piece(by, PieceType::KING);
+  static constexpr std::pair<int, int> d[]{{-1, 0},  {0, -1}, {1, 0},  {0, 1},
+                                           {-1, -1}, {-1, 1}, {1, -1}, {1, 1}};
+  for (auto [x, y] : d) {
+    if (rank + x < 0 || rank + x >= 8 || file + y < 0 || file + y >= 8) {
+      continue;
+    }
+    int attacker_sq = (rank + x) * 8 + (file + y);
+    if (squares[attacker_sq] == attacker) {
+      return true;
+    }
+  }
+  return false;
+}
 
 bool Board::load_fen(const std::string &fen) {
   std::istringstream in(fen);
@@ -158,6 +251,9 @@ bool Board::load_fen(const std::string &fen) {
   }
 
   b.side_to_move = (side == "w") ? Color::WHITE : Color::BLACK;
+  if (b.is_square_attacked(b.king_squares[opposite_of(b.side_to_move)], b.side_to_move)) {
+    return false;
+  }
 
   for (char c : castling) {
     switch (c) {
@@ -190,10 +286,10 @@ bool Board::load_fen(const std::string &fen) {
 
   if (ep != "-") {
     int sq = (ep[1] - '1') * 8 + (ep[0] - 'a'), ep_file = ep[0] - 'a';
-    Color side_just_moved = static_cast<Color>(ep[1] == '6');
-    int above_sq = sq + (side_just_moved ? -8 : 8);
-    int behind_sq = sq - (side_just_moved ? -8 : 8);
-    Piece capturer = make_piece(static_cast<Color>(!side_just_moved), PieceType::PAWN);
+    Color side_just_moved = (ep[1] == '3') ? Color::WHITE : Color::BLACK;
+    int above_sq = sq + (side_just_moved == Color::WHITE ? 8 : -8);
+    int behind_sq = sq - (side_just_moved == Color::WHITE ? 8 : -8);
+    Piece capturer = make_piece(opposite_of(side_just_moved), PieceType::PAWN);
     if (b.squares[above_sq] == make_piece(side_just_moved, PieceType::PAWN) &&
         b.squares[sq] == EMPTY && b.squares[behind_sq] == EMPTY &&
         ((ep_file > 0 && b.squares[above_sq - 1] == capturer) ||

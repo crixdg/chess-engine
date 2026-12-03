@@ -152,56 +152,6 @@ TEST(BoardFen, LoadsCastlingInAnyOrder) {
   }
 }
 
-TEST(BoardFen, DropsImpossibleEnPassant) {
-  const std::string cases[][2] = {
-      // no pawn in front of the en passant square
-      {"4k3/8/8/3P4/8/8/8/4K3 w - e6 0 1", "4k3/8/8/3P4/8/8/8/4K3 w - - 0 1"},
-      // piece on the en passant square
-      {"4k3/8/4n3/3Pp3/8/8/8/4K3 w - e6 0 1", "4k3/8/4n3/3Pp3/8/8/8/4K3 w - - 0 1"},
-      // piece on the square the pawn came from
-      {"4k3/4n3/8/3Pp3/8/8/8/4K3 w - e6 0 1", "4k3/4n3/8/3Pp3/8/8/8/4K3 w - - 0 1"},
-      // no pawn beside, white to move
-      {"4k3/8/8/4p3/8/8/8/4K3 w - e6 0 1", "4k3/8/8/4p3/8/8/8/4K3 w - - 0 1"},
-      // no pawn beside, black to move
-      {"4k3/8/8/8/3P4/8/8/4K3 b - d3 0 1", "4k3/8/8/8/3P4/8/8/4K3 b - - 0 1"},
-      // pawn beside has the wrong color
-      {"4k3/8/8/3pp3/8/8/8/4K3 w - e6 0 1", "4k3/8/8/3pp3/8/8/8/4K3 w - - 0 1"},
-      // pawn on the far edge of the next rank, a-file
-      {"4k3/8/8/p7/7P/8/8/4K3 w - a6 0 1", "4k3/8/8/p7/7P/8/8/4K3 w - - 0 1"},
-      // pawn on the far edge of the previous rank, h-file
-      {"4k3/8/8/p7/7P/8/8/4K3 b - h3 0 1", "4k3/8/8/p7/7P/8/8/4K3 b - - 0 1"},
-  };
-  for (const auto &c : cases) {
-    Board board;
-    ASSERT_TRUE(board.load_fen(c[0])) << c[0];
-    EXPECT_EQ(board.to_fen(), c[1]) << c[0];
-  }
-}
-
-TEST(BoardFen, DropsImpossibleCastling) {
-  const std::string cases[][2] = {
-      // no rooks
-      {"4k3/8/8/8/8/8/8/4K3 w KQkq - 0 1", "4k3/8/8/8/8/8/8/4K3 w - - 0 1"},
-      // only the h1 rook
-      {"4k3/8/8/8/8/8/8/4K2R w KQ - 0 1", "4k3/8/8/8/8/8/8/4K2R w K - 0 1"},
-      // only the a8 rook
-      {"r3k3/8/8/8/8/8/8/4K3 w kq - 0 1", "r3k3/8/8/8/8/8/8/4K3 w q - 0 1"},
-      // white king off e1
-      {"r3k2r/8/8/8/8/8/8/R4K1R w KQkq - 0 1", "r3k2r/8/8/8/8/8/8/R4K1R w kq - 0 1"},
-      // black king off e8
-      {"r4k1r/8/8/8/8/8/8/R3K2R w KQkq - 0 1", "r4k1r/8/8/8/8/8/8/R3K2R w KQ - 0 1"},
-      // knight on the rook square
-      {"4k3/8/8/8/8/8/8/4K2N w K - 0 1", "4k3/8/8/8/8/8/8/4K2N w - - 0 1"},
-      // black rook on the white rook square
-      {"4k3/8/8/8/8/8/8/4K2r w K - 0 1", "4k3/8/8/8/8/8/8/4K2r w - - 0 1"},
-  };
-  for (const auto &c : cases) {
-    Board board;
-    ASSERT_TRUE(board.load_fen(c[0])) << c[0];
-    EXPECT_EQ(board.to_fen(), c[1]) << c[0];
-  }
-}
-
 TEST(BoardFen, LoadsStartPosition) {
   Board board;
 
@@ -269,6 +219,56 @@ TEST(BoardFen, LoadsEnPassantSquareIndex) {
     Board board;
     ASSERT_TRUE(board.load_fen(fen)) << fen;
     EXPECT_EQ(board.ep_square, sq) << fen;
+  }
+}
+
+TEST(BoardFen, DropsImpossibleEnPassant) {
+  const std::string cases[][2] = {
+      // no pawn in front of the en passant square
+      {"4k3/8/8/3P4/8/8/8/4K3 w - e6 0 1", "4k3/8/8/3P4/8/8/8/4K3 w - - 0 1"},
+      // piece on the en passant square
+      {"4k3/8/4n3/3Pp3/8/8/8/4K3 w - e6 0 1", "4k3/8/4n3/3Pp3/8/8/8/4K3 w - - 0 1"},
+      // piece on the square the pawn came from
+      {"4k3/4n3/8/3Pp3/8/8/8/4K3 w - e6 0 1", "4k3/4n3/8/3Pp3/8/8/8/4K3 w - - 0 1"},
+      // no pawn beside, white to move
+      {"4k3/8/8/4p3/8/8/8/4K3 w - e6 0 1", "4k3/8/8/4p3/8/8/8/4K3 w - - 0 1"},
+      // no pawn beside, black to move
+      {"4k3/8/8/8/3P4/8/8/4K3 b - d3 0 1", "4k3/8/8/8/3P4/8/8/4K3 b - - 0 1"},
+      // pawn beside has the wrong color
+      {"4k3/8/8/3pp3/8/8/8/4K3 w - e6 0 1", "4k3/8/8/3pp3/8/8/8/4K3 w - - 0 1"},
+      // pawn on the far edge of the next rank, a-file
+      {"4k3/8/8/p7/7P/8/8/4K3 w - a6 0 1", "4k3/8/8/p7/7P/8/8/4K3 w - - 0 1"},
+      // pawn on the far edge of the previous rank, h-file
+      {"4k3/8/8/p7/7P/8/8/4K3 b - h3 0 1", "4k3/8/8/p7/7P/8/8/4K3 b - - 0 1"},
+  };
+  for (const auto &c : cases) {
+    Board board;
+    ASSERT_TRUE(board.load_fen(c[0])) << c[0];
+    EXPECT_EQ(board.to_fen(), c[1]) << c[0];
+  }
+}
+
+TEST(BoardFen, DropsImpossibleCastling) {
+  const std::string cases[][2] = {
+      // no rooks
+      {"4k3/8/8/8/8/8/8/4K3 w KQkq - 0 1", "4k3/8/8/8/8/8/8/4K3 w - - 0 1"},
+      // only the h1 rook
+      {"4k3/8/8/8/8/8/8/4K2R w KQ - 0 1", "4k3/8/8/8/8/8/8/4K2R w K - 0 1"},
+      // only the a8 rook
+      {"r3k3/8/8/8/8/8/8/4K3 w kq - 0 1", "r3k3/8/8/8/8/8/8/4K3 w q - 0 1"},
+      // white king off e1
+      {"r3k2r/8/8/8/8/8/8/R4K1R w KQkq - 0 1", "r3k2r/8/8/8/8/8/8/R4K1R w kq - 0 1"},
+      // black king off e8
+      {"r4k1r/8/8/8/8/8/8/R3K2R w KQkq - 0 1", "r4k1r/8/8/8/8/8/8/R3K2R w KQ - 0 1"},
+      // knight on the rook square
+      {"4k3/8/8/8/8/8/8/4K2N w K - 0 1", "4k3/8/8/8/8/8/8/4K2N w - - 0 1"},
+      // black rook on the white rook square
+      {"4k3/8/8/8/8/8/8/4K2r w K - 0 1", "4k3/8/8/8/8/8/8/4K2r w - - 0 1"},
+  };
+  for (const auto &c : cases) {
+    Board board;
+    ASSERT_TRUE(board.load_fen(c[0])) << c[0];
+    EXPECT_EQ(board.to_fen(), c[1]) << c[0];
   }
 }
 
@@ -397,7 +397,6 @@ TEST(BoardFen, RejectsPawnsOnBackRanks) {
 }
 
 TEST(BoardFen, RejectsSideNotToMoveInCheck) {
-  GTEST_SKIP() << "need attack detection";
   const std::string fens[] = {
       "4k3/8/8/8/8/8/8/4RK2 w - - 0 1",  // white rook on the file
       "R3k3/8/8/8/8/8/8/4K3 w - - 0 1",  // white rook on the rank
@@ -533,4 +532,29 @@ TEST(BoardFen, FailedLoadLeavesBoardUnchanged) {
   EXPECT_EQ(board.to_fen(), START_FEN);
   EXPECT_FALSE(board.load_fen("4k3/8/8/8/8/8/8/8 w - - 0 1"));
   EXPECT_EQ(board.to_fen(), START_FEN);
+}
+
+TEST(BoardAttack, DoesNotWrapAroundEdges) {
+  Board board;
+
+  ASSERT_TRUE(board.load_fen("4k3/p7/8/8/8/8/7P/4K3 w - - 0 1"));
+  EXPECT_TRUE(board.is_square_attacked(22, WHITE));  // g3 by pawn h2
+  EXPECT_FALSE(board.is_square_attacked(24, WHITE)); // a4
+  EXPECT_TRUE(board.is_square_attacked(41, BLACK));  // b6 by pawn a7
+  EXPECT_FALSE(board.is_square_attacked(39, BLACK)); // h5
+
+  ASSERT_TRUE(board.load_fen("4k3/8/8/8/7N/8/8/4K3 w - - 0 1"));
+  EXPECT_TRUE(board.is_square_attacked(46, WHITE));  // g6 by knight h4
+  EXPECT_FALSE(board.is_square_attacked(41, WHITE)); // b6
+  EXPECT_FALSE(board.is_square_attacked(16, WHITE)); // a3
+
+  ASSERT_TRUE(board.load_fen("4k3/8/8/8/8/7R/8/4K3 w - - 0 1"));
+  EXPECT_TRUE(board.is_square_attacked(22, WHITE));  // g3 by rook h3
+  EXPECT_FALSE(board.is_square_attacked(24, WHITE)); // a4
+
+  ASSERT_TRUE(board.load_fen("7k/8/8/8/8/8/8/K7 w - - 0 1"));
+  EXPECT_TRUE(board.is_square_attacked(9, WHITE));   // b2 by king a1
+  EXPECT_FALSE(board.is_square_attacked(7, WHITE));  // h1
+  EXPECT_TRUE(board.is_square_attacked(54, BLACK));  // g7 by king h8
+  EXPECT_FALSE(board.is_square_attacked(56, BLACK)); // a8
 }
