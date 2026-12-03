@@ -9,7 +9,7 @@
 
 namespace {
 
-const int A1 = 0, E1 = 4, H1 = 7, A8 = 56, E8 = 60, H8 = 63;
+constexpr int A1 = 0, E1 = 4, H1 = 7, A8 = 56, E8 = 60, H8 = 63;
 
 Piece piece_from_char(char c) {
   char upper = static_cast<char>(std::toupper(static_cast<unsigned char>(c)));
@@ -97,11 +97,12 @@ bool Board::is_attacked_by_knight(int sq, Color by) const {
   static constexpr std::pair<int, int> d[]{{-2, -1}, {-2, 1}, {-1, -2}, {-1, 2},
                                            {1, -2},  {1, 2},  {2, -1},  {2, 1}};
   for (auto [x, y] : d) {
-    if (rank + x >= 0 && rank + x < 8 && file + y >= 0 && file + y < 8) {
-      int attacker_sq = (rank + x) * 8 + (file + y);
-      if (squares[attacker_sq] == attacker) {
-        return true;
-      }
+    int r = rank + x, f = file + y;
+    if (r < 0 || r >= 8 || f < 0 || f >= 8) {
+      continue;
+    }
+    if (squares[r * 8 + f] == attacker) {
+      return true;
     }
   }
   return false;
@@ -114,10 +115,11 @@ bool Board::is_attacked_diagonally(int sq, Color by) const {
   static constexpr std::pair<int, int> d[]{{-1, -1}, {-1, 1}, {1, -1}, {1, 1}};
   for (auto [x, y] : d) {
     for (int i = 1; i < 8; ++i) {
-      if (rank + x * i < 0 || rank + x * i >= 8 || file + y * i < 0 || file + y * i >= 8) {
+      int r = rank + x * i, f = file + y * i;
+      if (r < 0 || r >= 8 || f < 0 || f >= 8) {
         break;
       }
-      int attacker_sq = (rank + x * i) * 8 + (file + y * i);
+      int attacker_sq = r * 8 + f;
       if (squares[attacker_sq] == bishop_attacker || squares[attacker_sq] == queen_attacker) {
         return true;
       } else if (squares[attacker_sq] != EMPTY) {
@@ -135,10 +137,11 @@ bool Board::is_attacked_orthogonally(int sq, Color by) const {
   static constexpr std::pair<int, int> d[]{{-1, 0}, {0, -1}, {1, 0}, {0, 1}};
   for (auto [x, y] : d) {
     for (int i = 1; i < 8; ++i) {
-      if (rank + x * i < 0 || rank + x * i >= 8 || file + y * i < 0 || file + y * i >= 8) {
+      int r = rank + x * i, f = file + y * i;
+      if (r < 0 || r >= 8 || f < 0 || f >= 8) {
         break;
       }
-      int attacker_sq = (rank + x * i) * 8 + (file + y * i);
+      int attacker_sq = r * 8 + f;
       if (squares[attacker_sq] == rook_attacker || squares[attacker_sq] == queen_attacker) {
         return true;
       } else if (squares[attacker_sq] != EMPTY) {
@@ -155,10 +158,11 @@ bool Board::is_attacked_by_king(int sq, Color by) const {
   static constexpr std::pair<int, int> d[]{{-1, 0},  {0, -1}, {1, 0},  {0, 1},
                                            {-1, -1}, {-1, 1}, {1, -1}, {1, 1}};
   for (auto [x, y] : d) {
-    if (rank + x < 0 || rank + x >= 8 || file + y < 0 || file + y >= 8) {
+    int r = rank + x, f = file + y;
+    if (r < 0 || r >= 8 || f < 0 || f >= 8) {
       continue;
     }
-    int attacker_sq = (rank + x) * 8 + (file + y);
+    int attacker_sq = r * 8 + f;
     if (squares[attacker_sq] == attacker) {
       return true;
     }
@@ -317,14 +321,14 @@ std::string Board::to_fen() const {
         ++cnt_empty;
       } else {
         if (cnt_empty > 0) {
-          s.push_back(cnt_empty + '0');
+          s.push_back(static_cast<char>(cnt_empty + '0'));
           cnt_empty = 0;
         }
         s.push_back(piece_to_char(p));
       }
     }
     if (cnt_empty > 0) {
-      s.push_back(cnt_empty + '0');
+      s.push_back(static_cast<char>(cnt_empty + '0'));
     }
     if (rank > 0) {
       s.push_back('/');
@@ -356,8 +360,8 @@ std::string Board::to_fen() const {
   if (ep_square == NO_SQ) {
     s.push_back('-');
   } else {
-    s.push_back(ep_square % 8 + 'a');
-    s.push_back(ep_square / 8 + '1');
+    s.push_back(static_cast<char>(ep_square % 8 + 'a'));
+    s.push_back(static_cast<char>(ep_square / 8 + '1'));
   }
 
   s.push_back(' ');
