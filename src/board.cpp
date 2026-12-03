@@ -10,11 +10,6 @@ namespace {
 
 const int A1 = 0, E1 = 4, H1 = 7, A8 = 56, E8 = 60, H8 = 63;
 
-bool valid_ep_target_square(const std::string &s) {
-  return s == "-" ||
-         ((s.size() == 2) && s[0] >= 'a' && s[0] <= 'h' && (s[1] == '3' || s[1] == '6'));
-}
-
 Piece piece_from_char(char c) {
   char upper = static_cast<char>(std::toupper(static_cast<unsigned char>(c)));
   Color color = (upper == c) ? Color::WHITE : Color::BLACK;
@@ -106,7 +101,8 @@ bool Board::load_fen(const std::string &fen) {
     return false;
   }
 
-  if (!valid_ep_target_square(ep)) {
+  if (ep != "-" &&
+      (ep.size() != 2 || !(ep[0] >= 'a' && ep[0] <= 'h') || (ep[1] != '3' && ep[1] != '6'))) {
     return false;
   }
   if (ep != "-" && (ep[1] == '3') != (side == "b")) {
@@ -118,7 +114,6 @@ bool Board::load_fen(const std::string &fen) {
   }
 
   Board b;
-  // TODO: The side not to move isn't in check. Otherwise search can "capture the king."
 
   int cnt_white_kings = 0, cnt_black_kings = 0;
   int file = 0, rank = 7;
