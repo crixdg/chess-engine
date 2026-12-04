@@ -42,8 +42,12 @@ int main() {
         std::cout << "invalid command\n";
       } else {
         SearchResult result = search(board, depth);
-        std::cout << "bestmove " << (result.best_move == Move() ? "0000" : to_uci(result.best_move))
-                  << '\n';
+        int score = result.score;
+        if (board.side_to_move == BLACK) {
+          score = -score;
+        }
+        std::cout << std::format("score {:+.2f} (white side) bestmove {}\n", score / 100.0,
+                                 result.best_move == Move() ? "0000" : to_uci(result.best_move));
       }
     } else if (cmd == "quit") {
       break;
