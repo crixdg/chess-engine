@@ -6,11 +6,18 @@ set(CMAKE_CXX_STANDARD_REQUIRED ON)
 set(CMAKE_CXX_EXTENSIONS OFF)
 set(CMAKE_EXPORT_COMPILE_COMMANDS ON)
 
-if (NOT CMAKE_BUILD_TYPE)
+if(NOT CMAKE_BUILD_TYPE)
     set(CMAKE_BUILD_TYPE Release)
-endif ()
+endif()
 
-set(WARNINGS -Wall -Wextra -Wpedantic -Wshadow -Wconversion -Wno-sign-conversion)
+set(WARNINGS
+    -Wall
+    -Wextra
+    -Wpedantic
+    -Wshadow
+    -Wconversion
+    -Wno-sign-conversion
+)
 
 add_library(engine_core STATIC src/board.cpp)
 target_include_directories(engine_core PUBLIC src)
@@ -20,19 +27,19 @@ option(ENABLE_SANITIZERS "Enable ASan and UBSan" OFF)
 option(ENABLE_ASSERTIONS "Enable libstdc++ assertions" OFF)
 option(ENABLE_COVERAGE "Enable coverage instrumentation" OFF)
 
-if (ENABLE_SANITIZERS)
+if(ENABLE_SANITIZERS)
     target_compile_options(engine_core PUBLIC -fsanitize=address,undefined)
     target_link_options(engine_core PUBLIC -fsanitize=address,undefined)
-endif ()
+endif()
 
-if (ENABLE_ASSERTIONS)
+if(ENABLE_ASSERTIONS)
     target_compile_definitions(engine_core PUBLIC _GLIBCXX_ASSERTIONS)
-endif ()
+endif()
 
-if (ENABLE_COVERAGE)
+if(ENABLE_COVERAGE)
     target_compile_options(engine_core PUBLIC --coverage)
     target_link_options(engine_core PUBLIC --coverage)
-endif ()
+endif()
 
 add_executable(engine src/main.cpp)
 target_link_libraries(engine PRIVATE engine_core)
@@ -40,6 +47,6 @@ target_compile_options(engine PRIVATE ${WARNINGS})
 
 include(CTest)
 
-if (BUILD_TESTING)
+if(BUILD_TESTING)
     add_subdirectory(tests)
-endif ()
+endif()
