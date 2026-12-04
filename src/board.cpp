@@ -363,6 +363,22 @@ Board Board::make_move(Move m) const {
   return b;
 }
 
+uint64_t Board::perft(int depth) const {
+  if (depth == 0) {
+    return 1;
+  }
+  std::vector<Move> moves;
+  generate_legal_moves(moves);
+  if (depth == 1) {
+    return moves.size();
+  }
+  uint64_t nodes = 0;
+  for (Move m : moves) {
+    nodes += make_move(m).perft(depth - 1);
+  }
+  return nodes;
+}
+
 bool Board::load_fen(const std::string &fen) {
   std::istringstream in(fen);
 

@@ -30,6 +30,8 @@ struct Board {
   void generate_legal_moves(std::vector<Move> &out) const;
   Board make_move(Move m) const;
 
+  uint64_t perft(int depth) const;
+
   bool load_fen(const std::string &fen);
   std::string to_fen() const;
   void print() const;
