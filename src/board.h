@@ -20,7 +20,7 @@ struct Board {
   bool is_square_attacked(int sq, Color by) const;
   bool is_attacked_by_pawn(int sq, Color by) const;
   bool is_attacked_by_knight(int sq, Color by) const;
-  bool is_attacked_by_slider(int sq, Color by) const;
+  bool is_attacked_by_ray(int sq, Color by) const;
 
   void generate_moves(std::vector<Move> &out) const;
   void generate_pawn_moves(int sq, std::vector<Move> &out) const;

@@ -85,8 +85,7 @@ char piece_to_char(Piece p) {
 } // namespace
 
 bool Board::is_square_attacked(int sq, Color by) const {
-  return is_attacked_by_pawn(sq, by) || is_attacked_by_knight(sq, by) ||
-         is_attacked_by_slider(sq, by);
+  return is_attacked_by_pawn(sq, by) || is_attacked_by_knight(sq, by) || is_attacked_by_ray(sq, by);
 }
 
 bool Board::is_attacked_by_pawn(int sq, Color by) const {
@@ -115,7 +114,7 @@ bool Board::is_attacked_by_knight(int sq, Color by) const {
   return false;
 }
 
-bool Board::is_attacked_by_slider(int sq, Color by) const {
+bool Board::is_attacked_by_ray(int sq, Color by) const {
   int rank = sq / 8, file = sq % 8;
   Piece queen_attacker = make_piece(by, PieceType::QUEEN);
   Piece king_attacker = make_piece(by, PieceType::KING);
