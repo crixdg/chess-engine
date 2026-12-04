@@ -1,5 +1,8 @@
 #include "board.h"
 #include "eval.h"
+#include "move.h"
+#include "search.h"
+#include "types.h"
 
 #include <format>
 #include <iostream>
@@ -32,6 +35,16 @@ int main() {
         score = -score;
       }
       std::cout << std::format("{:+.2f} (white side)\n", score / 100.0);
+    } else if (cmd == "go") {
+      int depth = 4;
+      std::string option;
+      if (in >> option && (option != "depth" || !(in >> depth) || depth < 1)) {
+        std::cout << "invalid command\n";
+      } else {
+        SearchResult result = search(board, depth);
+        std::cout << "bestmove " << (result.best_move == Move() ? "0000" : to_uci(result.best_move))
+                  << '\n';
+      }
     } else if (cmd == "quit") {
       break;
     } else if (!cmd.empty()) {

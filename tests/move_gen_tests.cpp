@@ -79,3 +79,9 @@ TEST(BoardPerft, Promotions) {
   EXPECT_EQ(board.perft(2), 264u);
   EXPECT_EQ(board.perft(3), 9467u);
 }
+
+TEST(MoveUci, FormatsMoves) {
+  EXPECT_EQ(to_uci(Move(12, 28)), "e2e4");
+  EXPECT_EQ(to_uci(Move(52, 60, PieceType::QUEEN)), "e7e8q");
+  EXPECT_EQ(to_uci(Move(9, 1, PieceType::KNIGHT)), "b2b1n");
+}

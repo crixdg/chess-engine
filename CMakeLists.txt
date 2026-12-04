@@ -19,7 +19,7 @@ set(WARNINGS
     -Wno-sign-conversion
 )
 
-add_library(engine_core STATIC src/board.cpp src/eval.cpp)
+add_library(engine_core STATIC src/board.cpp src/eval.cpp src/search.cpp)
 target_include_directories(engine_core PUBLIC src)
 target_compile_options(engine_core PRIVATE ${WARNINGS})
 
