@@ -1,12 +1,17 @@
 #include "board.h"
 
+#include "move.h"
 #include "types.h"
 
 #include <algorithm>
 #include <cctype>
+#include <cstdint>
 #include <iostream>
+#include <ranges>
+#include <span>
 #include <sstream>
 #include <string>
+#include <vector>
 
 namespace {
 
@@ -132,6 +137,231 @@ bool Board::is_attacked_by_slider(int sq, Color by) const {
   };
   return attacked_along(ORTHO_DIRS, make_piece(by, PieceType::ROOK)) ||
          attacked_along(DIAG_DIRS, make_piece(by, PieceType::BISHOP));
+}
+
+void Board::generate_moves(std::vector<Move> &out) const {
+  out.clear();
+  for (int sq = 0; sq < 64; ++sq) {
+    Piece p = squares[sq];
+    if (p == EMPTY || color_of(p) != side_to_move) {
+      continue;
+    }
+    switch (type_of(p)) {
+    case PieceType::PAWN:
+      generate_pawn_moves(sq, out);
+      break;
+    case PieceType::KNIGHT:
+      generate_knight_moves(sq, out);
+      break;
+    case PieceType::BISHOP:
+      generate_sliding_moves(sq, DIAG_DIRS, out);
+      break;
+    case PieceType::ROOK:
+      generate_sliding_moves(sq, ORTHO_DIRS, out);
+      break;
+    case PieceType::QUEEN:
+      generate_sliding_moves(sq, DIAG_DIRS, out);
+      generate_sliding_moves(sq, ORTHO_DIRS, out);
+      break;
+    case PieceType::KING:
+      generate_king_moves(sq, out);
+      break;
+    case PieceType::NO_TYPE:
+      break;
+    }
+  }
+}
+
+void Board::generate_pawn_moves(int sq, std::vector<Move> &out) const {
+  int rank = sq / 8, file = sq % 8;
+  int forward = (side_to_move == Color::WHITE) ? 1 : -1;
+  int start_rank = (side_to_move == Color::WHITE) ? 1 : 6;
+  int promotion_rank = (side_to_move == Color::WHITE) ? 7 : 0;
+
+  auto add_moves = [&](int to_sq) {
+    if (rank + forward == promotion_rank) {
+      out.push_back(Move(sq, to_sq, PieceType::QUEEN));
+      out.push_back(Move(sq, to_sq, PieceType::ROOK));
+      out.push_back(Move(sq, to_sq, PieceType::BISHOP));
+      out.push_back(Move(sq, to_sq, PieceType::KNIGHT));
+    } else {
+      out.push_back(Move(sq, to_sq));
+    }
+  };
+
+  int forward_sq = sq + forward * 8;
+  if (squares[forward_sq] == EMPTY) {
+    add_moves(forward_sq);
+    if (rank == start_rank) {
+      int double_forward_sq = sq + forward * 16;
+      if (squares[double_forward_sq] == EMPTY) {
+        out.push_back(Move(sq, double_forward_sq));
+      }
+    }
+  }
+
+  for (int df : {-1, 1}) {
+    int f = file + df;
+    if (f < 0 || f >= 8) {
+      continue;
+    }
+    int capture_sq = forward_sq + df;
+    Piece target = squares[capture_sq];
+    if (target != EMPTY && color_of(target) != side_to_move) {
+      add_moves(capture_sq);
+    } else if (capture_sq == ep_square) {
+      out.push_back(Move(sq, capture_sq));
+    }
+  }
+}
+
+void Board::generate_knight_moves(int sq, std::vector<Move> &out) const {
+  int rank = sq / 8, file = sq % 8;
+  for (auto &[dr, df] : KNIGHT_DIRS) {
+    int r = rank + dr, f = file + df;
+    if (r < 0 || r >= 8 || f < 0 || f >= 8) {
+      continue;
+    }
+    int to_sq = r * 8 + f;
+    Piece target = squares[to_sq];
+    if (target == EMPTY || color_of(target) != side_to_move) {
+      out.push_back(Move(sq, to_sq));
+    }
+  }
+}
+
+void Board::generate_sliding_moves(int sq, std::span<const int[2]> dirs,
+                                   std::vector<Move> &out) const {
+  int rank = sq / 8, file = sq % 8;
+  for (auto &[dr, df] : dirs) {
+    int r = rank + dr, f = file + df;
+    for (; r >= 0 && r < 8 && f >= 0 && f < 8; r += dr, f += df) {
+      int to_sq = r * 8 + f;
+      Piece target = squares[to_sq];
+      if (target == EMPTY) {
+        out.push_back(Move(sq, to_sq));
+      } else {
+        if (color_of(target) != side_to_move) {
+          out.push_back(Move(sq, to_sq));
+        }
+        break;
+      }
+    }
+  }
+}
+
+void Board::generate_king_moves(int sq, std::vector<Move> &out) const {
+  int rank = sq / 8, file = sq % 8;
+  for (auto &[dr, df] : std::views::concat(ORTHO_DIRS, DIAG_DIRS)) {
+    int r = rank + dr, f = file + df;
+    if (r < 0 || r >= 8 || f < 0 || f >= 8) {
+      continue;
+    }
+    int to_sq = r * 8 + f;
+    Piece target = squares[to_sq];
+    if (target == EMPTY || color_of(target) != side_to_move) {
+      out.push_back(Move(sq, to_sq));
+    }
+  }
+
+  Color them = opposite_of(side_to_move);
+  CastlingRight king_side = (side_to_move == Color::WHITE) ? CASTLE_WK : CASTLE_BK;
+  CastlingRight queen_side = (side_to_move == Color::WHITE) ? CASTLE_WQ : CASTLE_BQ;
+  if (!(castling_rights & (king_side | queen_side)) || is_square_attacked(sq, them)) {
+    return;
+  }
+
+  if ((castling_rights & king_side) && squares[sq + 1] == EMPTY && squares[sq + 2] == EMPTY &&
+      !is_square_attacked(sq + 1, them)) {
+    out.push_back(Move(sq, sq + 2));
+  }
+  if ((castling_rights & queen_side) && squares[sq - 1] == EMPTY && squares[sq - 2] == EMPTY &&
+      squares[sq - 3] == EMPTY && !is_square_attacked(sq - 1, them)) {
+    out.push_back(Move(sq, sq - 2));
+  }
+}
+
+void Board::generate_legal_moves(std::vector<Move> &out) const {
+  generate_moves(out);
+  out.erase(std::remove_if(out.begin(), out.end(),
+                           [this](const Move &m) {
+                             Board next = make_move(m);
+                             return next.is_square_attacked(next.king_squares[side_to_move],
+                                                            next.side_to_move);
+                           }),
+            out.end());
+}
+
+Board Board::make_move(Move m) const {
+  Board b = *this;
+  Piece p = squares[m.from_sq];
+
+  b.squares[m.to_sq] = p;
+  b.squares[m.from_sq] = EMPTY;
+
+  b.ep_square = NO_SQ;
+  int forward = (side_to_move == Color::WHITE) ? 1 : -1;
+  if (type_of(p) == PieceType::PAWN) {
+    if (m.to_sq == ep_square) {
+      int ep_capture_sq = m.to_sq - forward * 8;
+      b.squares[ep_capture_sq] = EMPTY;
+    } else if (m.to_sq - m.from_sq == forward * 16) {
+      int file = m.to_sq % 8;
+      Piece enemy_pawn = make_piece(opposite_of(side_to_move), PieceType::PAWN);
+      if ((file > 0 && squares[m.to_sq - 1] == enemy_pawn) ||
+          (file < 7 && squares[m.to_sq + 1] == enemy_pawn)) {
+        b.ep_square = m.from_sq + forward * 8;
+      }
+    } else if (m.promotion_type != PieceType::NO_TYPE) {
+      b.squares[m.to_sq] = make_piece(side_to_move, m.promotion_type);
+    }
+  }
+
+  if (type_of(p) == PieceType::KING) {
+    b.king_squares[side_to_move] = m.to_sq;
+    if (m.to_sq - m.from_sq == 2) {
+      b.squares[m.from_sq + 1] = squares[m.from_sq + 3];
+      b.squares[m.from_sq + 3] = EMPTY;
+    } else if (m.from_sq - m.to_sq == 2) {
+      b.squares[m.from_sq - 1] = squares[m.from_sq - 4];
+      b.squares[m.from_sq - 4] = EMPTY;
+    }
+  }
+
+  for (int sq : {m.from_sq, m.to_sq}) {
+    switch (sq) {
+    case E1:
+      b.castling_rights &= static_cast<uint8_t>(~(CASTLE_WK | CASTLE_WQ));
+      break;
+    case H1:
+      b.castling_rights &= static_cast<uint8_t>(~CASTLE_WK);
+      break;
+    case A1:
+      b.castling_rights &= static_cast<uint8_t>(~CASTLE_WQ);
+      break;
+    case E8:
+      b.castling_rights &= static_cast<uint8_t>(~(CASTLE_BK | CASTLE_BQ));
+      break;
+    case H8:
+      b.castling_rights &= static_cast<uint8_t>(~CASTLE_BK);
+      break;
+    case A8:
+      b.castling_rights &= static_cast<uint8_t>(~CASTLE_BQ);
+      break;
+    }
+  }
+
+  if (type_of(p) == PieceType::PAWN || squares[m.to_sq] != EMPTY) {
+    b.halfmove_clock = 0;
+  } else {
+    ++b.halfmove_clock;
+  }
+  if (side_to_move == Color::BLACK) {
+    ++b.fullmove_counter;
+  }
+  b.side_to_move = opposite_of(side_to_move);
+
+  return b;
 }
 
 bool Board::load_fen(const std::string &fen) {
