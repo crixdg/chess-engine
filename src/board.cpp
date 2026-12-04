@@ -1,15 +1,20 @@
 #include "board.h"
 
+#include "types.h"
+
 #include <algorithm>
 #include <cctype>
 #include <iostream>
 #include <sstream>
 #include <string>
-#include <utility>
 
 namespace {
 
 constexpr int A1 = 0, E1 = 4, H1 = 7, A8 = 56, E8 = 60, H8 = 63;
+constexpr int KNIGHT_DIRS[8][2] = {{2, 1}, {2, -1}, {-2, 1}, {-2, -1},
+                                   {1, 2}, {1, -2}, {-1, 2}, {-1, -2}};
+constexpr int ORTHO_DIRS[4][2] = {{1, 0}, {-1, 0}, {0, 1}, {0, -1}};
+constexpr int DIAG_DIRS[4][2] = {{1, 1}, {1, -1}, {-1, 1}, {-1, -1}};
 
 Piece piece_from_char(char c) {
   char upper = static_cast<char>(std::toupper(static_cast<unsigned char>(c)));
@@ -76,8 +81,7 @@ char piece_to_char(Piece p) {
 
 bool Board::is_square_attacked(int sq, Color by) const {
   return is_attacked_by_pawn(sq, by) || is_attacked_by_knight(sq, by) ||
-         is_attacked_diagonally(sq, by) || is_attacked_orthogonally(sq, by) ||
-         is_attacked_by_king(sq, by);
+         is_attacked_by_slider(sq, by);
 }
 
 bool Board::is_attacked_by_pawn(int sq, Color by) const {
@@ -94,10 +98,8 @@ bool Board::is_attacked_by_pawn(int sq, Color by) const {
 bool Board::is_attacked_by_knight(int sq, Color by) const {
   int rank = sq / 8, file = sq % 8;
   Piece attacker = make_piece(by, PieceType::KNIGHT);
-  static constexpr std::pair<int, int> d[]{{-2, -1}, {-2, 1}, {-1, -2}, {-1, 2},
-                                           {1, -2},  {1, 2},  {2, -1},  {2, 1}};
-  for (auto [x, y] : d) {
-    int r = rank + x, f = file + y;
+  for (auto &[dr, df] : KNIGHT_DIRS) {
+    int r = rank + dr, f = file + df;
     if (r < 0 || r >= 8 || f < 0 || f >= 8) {
       continue;
     }
@@ -108,66 +110,28 @@ bool Board::is_attacked_by_knight(int sq, Color by) const {
   return false;
 }
 
-bool Board::is_attacked_diagonally(int sq, Color by) const {
+bool Board::is_attacked_by_slider(int sq, Color by) const {
   int rank = sq / 8, file = sq % 8;
-  Piece bishop_attacker = make_piece(by, PieceType::BISHOP);
   Piece queen_attacker = make_piece(by, PieceType::QUEEN);
-  static constexpr std::pair<int, int> d[]{{-1, -1}, {-1, 1}, {1, -1}, {1, 1}};
-  for (auto [x, y] : d) {
-    for (int i = 1; i < 8; ++i) {
-      int r = rank + x * i, f = file + y * i;
-      if (r < 0 || r >= 8 || f < 0 || f >= 8) {
-        break;
-      }
-      int attacker_sq = r * 8 + f;
-      if (squares[attacker_sq] == bishop_attacker || squares[attacker_sq] == queen_attacker) {
-        return true;
-      } else if (squares[attacker_sq] != EMPTY) {
-        break;
-      }
-    }
-  }
-  return false;
-}
-
-bool Board::is_attacked_orthogonally(int sq, Color by) const {
-  int rank = sq / 8, file = sq % 8;
-  Piece rook_attacker = make_piece(by, PieceType::ROOK);
-  Piece queen_attacker = make_piece(by, PieceType::QUEEN);
-  static constexpr std::pair<int, int> d[]{{-1, 0}, {0, -1}, {1, 0}, {0, 1}};
-  for (auto [x, y] : d) {
-    for (int i = 1; i < 8; ++i) {
-      int r = rank + x * i, f = file + y * i;
-      if (r < 0 || r >= 8 || f < 0 || f >= 8) {
-        break;
-      }
-      int attacker_sq = r * 8 + f;
-      if (squares[attacker_sq] == rook_attacker || squares[attacker_sq] == queen_attacker) {
-        return true;
-      } else if (squares[attacker_sq] != EMPTY) {
+  Piece king_attacker = make_piece(by, PieceType::KING);
+  auto attacked_along = [&](const int (&dirs)[4][2], Piece slide_attacker) {
+    for (auto &[dr, df] : dirs) {
+      int r = rank + dr, f = file + df;
+      for (int step = 1; r >= 0 && r < 8 && f >= 0 && f < 8; ++step, r += dr, f += df) {
+        Piece p = squares[r * 8 + f];
+        if (p == EMPTY) {
+          continue;
+        }
+        if (p == slide_attacker || p == queen_attacker || (step == 1 && p == king_attacker)) {
+          return true;
+        }
         break;
       }
     }
-  }
-  return false;
-}
-
-bool Board::is_attacked_by_king(int sq, Color by) const {
-  int rank = sq / 8, file = sq % 8;
-  Piece attacker = make_piece(by, PieceType::KING);
-  static constexpr std::pair<int, int> d[]{{-1, 0},  {0, -1}, {1, 0},  {0, 1},
-                                           {-1, -1}, {-1, 1}, {1, -1}, {1, 1}};
-  for (auto [x, y] : d) {
-    int r = rank + x, f = file + y;
-    if (r < 0 || r >= 8 || f < 0 || f >= 8) {
-      continue;
-    }
-    int attacker_sq = r * 8 + f;
-    if (squares[attacker_sq] == attacker) {
-      return true;
-    }
-  }
-  return false;
+    return false;
+  };
+  return attacked_along(ORTHO_DIRS, make_piece(by, PieceType::ROOK)) ||
+         attacked_along(DIAG_DIRS, make_piece(by, PieceType::BISHOP));
 }
 
 bool Board::load_fen(const std::string &fen) {
