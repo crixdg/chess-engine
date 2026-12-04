@@ -1,4 +1,5 @@
 #include "board.h"
+#include "eval.h"
 
 #include <iostream>
 #include <sstream>
@@ -24,6 +25,8 @@ int main() {
       }
     } else if (cmd == "to_fen") {
       std::cout << board.to_fen() << '\n';
+    } else if (cmd == "eval") {
+      std::cout << evaluate(board) << '\n';
     } else if (cmd == "quit") {
       break;
     } else if (!cmd.empty()) {
