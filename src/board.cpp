@@ -20,6 +20,7 @@ constexpr int KNIGHT_DIRS[8][2] = {{2, 1}, {2, -1}, {-2, 1}, {-2, -1},
                                    {1, 2}, {1, -2}, {-1, 2}, {-1, -2}};
 constexpr int ORTHO_DIRS[4][2] = {{1, 0}, {-1, 0}, {0, 1}, {0, -1}};
 constexpr int DIAG_DIRS[4][2] = {{1, 1}, {1, -1}, {-1, 1}, {-1, -1}};
+constexpr int PIECE_VALUES[7] = {0, 100, 320, 330, 500, 900, 0};
 
 Piece piece_from_char(char c) {
   char upper = static_cast<char>(std::toupper(static_cast<unsigned char>(c)));
@@ -377,6 +378,18 @@ uint64_t Board::perft(int depth) const {
     nodes += make_move(m).perft(depth - 1);
   }
   return nodes;
+}
+
+int Board::evaluate() const {
+  int score = 0;
+  for (Piece p : squares) {
+    if (p == EMPTY) {
+      continue;
+    }
+    int value = PIECE_VALUES[type_of(p)];
+    score += (color_of(p) == side_to_move) ? value : -value;
+  }
+  return score;
 }
 
 bool Board::load_fen(const std::string &fen) {

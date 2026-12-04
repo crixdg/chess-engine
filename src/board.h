@@ -32,6 +32,8 @@ struct Board {
 
   uint64_t perft(int depth) const;
 
+  int evaluate() const;
+
   bool load_fen(const std::string &fen);
   std::string to_fen() const;
   void print() const;
