@@ -1,6 +1,7 @@
 #include "board.h"
 #include "eval.h"
 
+#include <format>
 #include <iostream>
 #include <sstream>
 #include <string>
@@ -26,7 +27,11 @@ int main() {
     } else if (cmd == "to_fen") {
       std::cout << board.to_fen() << '\n';
     } else if (cmd == "eval") {
-      std::cout << evaluate(board) << '\n';
+      int score = evaluate(board);
+      if (board.side_to_move == BLACK) {
+        score = -score;
+      }
+      std::cout << std::format("{:+.2f} (white side)\n", score / 100.0);
     } else if (cmd == "quit") {
       break;
     } else if (!cmd.empty()) {
