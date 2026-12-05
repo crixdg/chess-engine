@@ -10,7 +10,8 @@
 
 namespace {
 
-int negamax(const Board &board, int depth, int ply) {
+int negamax_ab(const Board &board, int depth, int ply, int alpha = -MATE_SCORE - 1,
+               int beta = MATE_SCORE + 1) {
   if (depth <= 0) {
     return evaluate(board);
   }
@@ -25,7 +26,11 @@ int negamax(const Board &board, int depth, int ply) {
 
   int best = -MATE_SCORE - 1;
   for (Move m : moves) {
-    best = std::max(best, -negamax(board.make_move(m), depth - 1, ply + 1));
+    best = std::max(best, -negamax_ab(board.make_move(m), depth - 1, ply + 1, -beta, -alpha));
+    if (best >= beta) {
+      break;
+    }
+    alpha = std::max(alpha, best);
   }
   return best;
 }
@@ -36,12 +41,12 @@ SearchResult search(const Board &board, int depth) {
   std::vector<Move> moves;
   board.generate_legal_moves(moves);
   if (moves.empty()) {
-    return {Move(), negamax(board, depth, 0)};
+    return {Move(), negamax_ab(board, depth, 0)};
   }
 
   SearchResult result{Move(), -MATE_SCORE - 1};
   for (Move m : moves) {
-    int score = -negamax(board.make_move(m), depth - 1, 1);
+    int score = -negamax_ab(board.make_move(m), depth - 1, 1);
     if (score > result.score) {
       result = {m, score};
     }
